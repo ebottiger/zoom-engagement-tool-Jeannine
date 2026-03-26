@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zoom Engagement Report Generator</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Sora:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --navy: #0d1b2a;
+    --navy-mid: #142233;
+    --navy-light: #1a2e45;
+    --teal: #00c2a8;
+    --teal-dim: #009e88;
+    --gold: #f0b429;
+    --red: #ff5a5a;
+    --green: #3ecf8e;
+    --purple: #a78bfa;
+    --text: #dde5f0;
+    --text-dim: #7a90b0;
+    --border: rgba(0,194,168,0.14);
+    --border-soft: rgba(255,255,255,0.06);
+    --card: rgba(20,34,51,0.95);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 5% 0%, rgba(0,194,168,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 95% 100%, rgba(167,139,250,0.05) 0%, transparent 60%);
+  }
+
+  header {
+    padding: 22px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(13,27,42,0.8);
+    backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--teal), #00a8ff);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 15px; font-weight: 500;
+    color: var(--navy);
+    flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(0,194,168,0.3);
+  }
+
+  header h1 { font-size: 16px; font-weight: 600; }
+  header .sub { font-size: 12px; color: var(--text-dim); font-weight: 300; margin-left: 6px; }
+
+  .container { max-width: 1020px; margin: 0 auto; padding: 32px 36px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+
+  .card-label {
+    font-size: 10.5px; font-family: 'DM Mono', monospace;
+    color: var(--teal); letter-spacing: 1.4px; text-transform: uppercase;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 7px;
+  }
+
+  .step-badge {
+    background: var(--teal); color: var(--navy);
+    border-radius: 50%; width: 17px; height: 17px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; flex-shrink: 0;
+  }
+
+  .card h3 { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+  .card p { font-size: 12px; color: var(--text-dim); line-height: 1.6; margin-bottom: 14px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+  .drop-zone {
+    border: 1.5px dashed rgba(0,194,168,0.3);
+    border-radius: 9px; padding: 24px 16px;
+    text-align: center; cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(0,194,168,0.025);
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.over { border-color: var(--teal); background: rgba(0,194,168,0.06); }
+  .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop-icon { font-size: 26px; margin-bottom: 7px; display: block; }
+  .drop-hint { font-size: 12px; color: var(--text-dim); }
+  .drop-hint strong { color: var(--text); }
+  .file-loaded { font-size: 12px; color: var(--teal); font-family: 'DM Mono', monospace; margin-top: 6px; word-break: break-all; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 20px;
+    font-size: 11px; font-family: 'DM Mono', monospace; margin-top: 8px;
+  }
+  .badge.ok  { background: rgba(62,207,142,0.12); color: var(--green); }
+  .badge.err { background: rgba(255,90,90,0.12); color: var(--red); }
+
+  .setting-group { display: flex; flex-direction: column; gap: 5px; }
+  .setting-group label { font-size: 11px; color: var(--text-dim); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.7px; }
+  .setting-group input {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border-soft);
+    border-radius: 7px; color: var(--text); font-family: 'Sora', sans-serif;
+    font-size: 13px; padding: 7px 11px; transition: border-color 0.15s;
+  }
+  .setting-group input:focus { outline: none; border-color: var(--teal); }
+
+  .btn-generate {
+    width: 100%; background: var(--teal); color: var(--navy);
+    border: none; border-radius: var(--radius);
+    padding: 14px; font-family: 'Sora', sans-serif;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s; margin: 16px 0;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-generate:hover:not(:disabled) { background: var(--teal-dim); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,194,168,0.25); }
+  .btn-generate:disabled { background: var(--navy-light); color: var(--text-dim); cursor: not-allowed; transform: none; box-shadow: none; }
+
+  #match-panel { display: none; margin-bottom: 16px; }
+  #match-panel .card { border-color: rgba(240,180,41,0.2); }
+  #match-panel h3 { color: var(--gold); }
+
+  .zoom-pool { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 18px; }
+
+  .zchip {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-soft);
+    border-radius: 5px; padding: 4px 10px;
+    font-size: 12px; cursor: grab; transition: all 0.15s; user-select: none;
+  }
+  .zchip:hover { background: rgba(0,194,168,0.1); border-color: var(--teal); }
+  .zchip.used { opacity: 0.28; pointer-events: none; }
+
+  .match-rows { display: flex; flex-direction: column; gap: 7px; }
+
+  .match-row {
+    display: grid; grid-template-columns: 1fr 22px 1fr;
+    gap: 8px; align-items: center;
+  }
+
+  .expected-chip {
+    background: rgba(240,180,41,0.07);
+    border: 1px solid rgba(240,180,41,0.2);
+    border-radius: 6px; padding: 7px 11px;
+    font-size: 13px; color: var(--gold);
+  }
+
+  .arrow-cell { text-align: center; color: var(--text-dim); font-size: 13px; }
+
+  .match-slot {
+    min-height: 36px; border: 1.5px dashed rgba(0,194,168,0.22);
+    border-radius: 6px; display: flex; align-items: center;
+    padding: 0 10px; font-size: 12px; color: var(--text-dim);
+    transition: all 0.15s; position: relative; cursor: default;
+  }
+  .match-slot.filled { border-style: solid; border-color: var(--teal); background: rgba(0,194,168,0.07); color: var(--teal); font-family: 'DM Mono', monospace; }
+  .match-slot.hover  { border-color: var(--gold); background: rgba(240,180,41,0.07); }
+  .match-slot .x {
+    position: absolute; right: 7px; background: none; border: none;
+    color: var(--text-dim); cursor: pointer; font-size: 14px; padding: 2px;
+    transition: color 0.15s;
+  }
+  .match-slot .x:hover { color: var(--red); }
+
+  .confirmed-row {
+    display:grid; grid-template-columns:1fr 22px 1fr 28px;
+    gap:6px; align-items:center;
+  }
+  .confirmed-exp {
+    background:rgba(62,207,142,0.07); border:1px solid rgba(62,207,142,0.2);
+    border-radius:6px; padding:6px 10px; font-size:12px; color:var(--green);
+  }
+  .confirmed-zoom {
+    background:rgba(0,194,168,0.07); border:1px solid rgba(0,194,168,0.2);
+    border-radius:6px; padding:6px 10px; font-size:12px; color:var(--teal);
+    font-family:'DM Mono',monospace;
+  }
+  .unmatched-exp-row {
+    display:grid; grid-template-columns:1fr 22px 1fr;
+    gap:6px; align-items:center;
+  }
+  .unmatched-exp-chip {
+    background:rgba(255,90,90,0.07); border:1px solid rgba(255,90,90,0.2);
+    border-radius:6px; padding:6px 10px; font-size:12px; color:var(--red);
+  }
+  .zoom-unmatched-row {
+    display:flex; align-items:center; gap:6px;
+  }
+  .zoom-unmatched-chip {
+    flex:1; background:rgba(0,194,168,0.05); border:1px solid var(--border-soft);
+    border-radius:6px; padding:6px 10px; font-size:12px;
+    font-family:'DM Mono',monospace; color:var(--text);
+    cursor:grab; user-select:none; transition:all 0.15s;
+  }
+  .zoom-unmatched-chip:hover { border-color:var(--teal); background:rgba(0,194,168,0.1); }
+  .btn-unknown {
+    background:rgba(255,255,255,0.06); border:1px solid var(--border-soft);
+    border-radius:6px; padding:5px 9px; font-size:11px; font-family:'DM Mono',monospace;
+    color:var(--text-dim); cursor:pointer; white-space:nowrap; transition:all 0.15s;
+  }
+  .btn-unknown:hover { background:rgba(255,90,90,0.12); border-color:var(--red); color:var(--red); }
+  .btn-unknown.marked { background:rgba(255,90,90,0.15); border-color:var(--red); color:var(--red); }
+  .btn-swap {
+    background:none; border:none; color:var(--text-dim); cursor:pointer;
+    font-size:14px; padding:3px; border-radius:4px; transition:color 0.15s;
+  }
+  .btn-swap:hover { color:var(--gold); }
+
+  .alias-zone {
+    display:flex; flex-wrap:wrap; gap:4px; align-items:center;
+    min-height:28px; border:1.5px dashed rgba(167,139,250,0.25);
+    border-radius:6px; padding:4px 8px; margin-top:4px;
+    transition:all 0.15s; font-size:11px; color:var(--text-dim);
+  }
+  .alias-zone.drag-hover { border-color:var(--purple); background:rgba(167,139,250,0.07); }
+  .alias-chip {
+    display:inline-flex; align-items:center; gap:4px;
+    background:rgba(167,139,250,0.15); border:1px solid rgba(167,139,250,0.3);
+    border-radius:4px; padding:2px 7px; font-size:11px; color:var(--purple);
+    font-family:'DM Mono',monospace;
+  }
+  .alias-chip .ax {
+    background:none; border:none; color:rgba(167,139,250,0.6);
+    cursor:pointer; font-size:12px; padding:0 1px; line-height:1;
+    transition:color 0.15s;
+  }
+  .alias-chip .ax:hover { color:var(--red); }
+  .alias-label { font-size:10px; color:var(--text-dim); white-space:nowrap; }
+
+  .col-head {
+    font-size: 10px; font-family: 'DM Mono', monospace; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--text-dim); margin-bottom: 6px;
+  }
+
+  #preview { display: none; }
+
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 10px; margin-bottom: 18px;
+  }
+
+  .sum-tile {
+    background: var(--navy-light); border: 1px solid var(--border-soft);
+    border-radius: 9px; padding: 14px; text-align: center;
+  }
+  .sum-tile .n { font-size: 26px; font-weight: 700; font-family: 'DM Mono', monospace; line-height: 1; }
+  .sum-tile .l { font-size: 10px; color: var(--text-dim); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .sum-tile.c-teal .n { color: var(--teal); }
+  .sum-tile.c-red .n  { color: var(--red); }
+  .sum-tile.c-gold .n { color: var(--gold); }
+  .sum-tile.c-pur .n  { color: var(--purple); }
+  .sum-tile.c-grn .n  { color: var(--green); }
+
+  .tab-bar { display: flex; gap: 3px; border-bottom: 1px solid var(--border-soft); padding: 0 20px; }
+  .tab {
+    background: none; border: none; color: var(--text-dim);
+    font-family: 'Sora', sans-serif; font-size: 13px;
+    padding: 11px 15px; cursor: pointer; position: relative; transition: color 0.15s;
+  }
+  .tab::after {
+    content: ''; position: absolute; bottom: -1px; left: 0; right: 0;
+    height: 2px; background: var(--teal); opacity: 0; transition: opacity 0.15s;
+  }
+  .tab.active { color: var(--teal); }
+  .tab.active::after { opacity: 1; }
+
+  .pane { display: none; padding: 18px 0; }
+  .pane.active { display: block; }
+
+  .tbl-wrap { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    background: var(--navy-light); color: var(--teal);
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    letter-spacing: 0.9px; text-transform: uppercase;
+    padding: 9px 13px; text-align: left;
+    border-bottom: 1px solid var(--border-soft); white-space: nowrap;
+  }
+  td {
+    padding: 8px 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    color: var(--text); vertical-align: middle;
+  }
+  tr:hover td { background: rgba(0,194,168,0.03); }
+
+  .tag {
+    display: inline-block; padding: 2px 7px; border-radius: 4px;
+    font-size: 10.5px; font-family: 'DM Mono', monospace; font-weight: 500; white-space: nowrap;
+  }
+  .tag.late    { background: rgba(240,180,41,0.18); color: var(--gold); }
+  .tag.early   { background: rgba(255,90,90,0.14);  color: var(--red); }
+  .tag.absent  { background: rgba(255,90,90,0.18);  color: var(--red); }
+  .tag.listed  { background: rgba(0,194,168,0.13);  color: var(--teal); }
+  .tag.ok      { background: rgba(62,207,142,0.12); color: var(--green); }
+  .tag.br      { background: rgba(167,139,250,0.14);color: var(--purple); }
+  .tag.incomp  { background: rgba(240,180,41,0.14); color: var(--gold); }
+  .tag.unknown { background: rgba(255,255,255,0.08);color: var(--text-dim); }
+
+  .btn-dl {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--navy-light); border: 1px solid var(--border-soft);
+    color: var(--text); border-radius: 8px; padding: 9px 16px;
+    font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s; margin-top: 14px;
+  }
+  .btn-dl:hover { border-color: var(--teal); color: var(--teal); }
+
+  .info-bar {
+    font-size: 12px; color: var(--text-dim);
+    background: rgba(0,194,168,0.05);
+    border-left: 3px solid var(--teal);
+    padding: 9px 13px; border-radius: 0 6px 6px 0;
+    margin-bottom: 14px; line-height: 1.5;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--navy-light); border-radius: 3px; }
+
+  .section-gap { margin-bottom: 16px; }
+
+  .br-section { margin-bottom: 28px; }
+  .br-section h4 {
+    font-size: 13px; font-weight: 600; color: var(--purple);
+    margin-bottom: 10px; padding-bottom: 6px;
+    border-bottom: 1px solid rgba(167,139,250,0.2);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Z↗</div>
+  <div>
+    <span style="font-weight:600;font-size:16px;">Zoom Engagement Report Generator</span>
+    <span class="sub">BTS Elevate</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="two-col section-gap">
+    <div class="card">
+      <div class="card-label"><span class="step-badge">1</span>Raw Zoom Report</div>
+      <h3>Upload Zoom CSV</h3>
+      <p>Standard Zoom participant attendance export (.csv)</p>
+      <div class="drop-zone" id="dz-zoom">
+        <input type="file" accept=".csv" id="fi-zoom">
+        <span class="drop-icon">📊</span>
+        <div class="drop-hint">Drop CSV here or <strong>click to browse</strong></div>
+        <div class="drop-hint" style="font-size:11px;margin-top:3px;">.csv only</div>
+        <div class="file-loaded" id="fn-zoom"></div>
+      </div>
+      <div id="st-zoom"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="step-badge">2</span>Expected Attendees</div>
+      <h3>Upload Attendee List</h3>
+      <p>Excel or CSV with one column of expected participant names</p>
+      <div class="drop-zone" id="dz-exp">
+        <input type="file" accept=".xlsx,.xls,.csv" id="fi-exp">
+        <span class="drop-icon">👥</span>
+        <div class="drop-hint">Drop Excel/CSV here or <strong>click to browse</strong></div>
+        <div class="drop-hint" style="font-size:11px;margin-top:3px;">.xlsx, .xls, .csv</div>
+        <div class="file-loaded" id="fn-exp"></div>
+      </div>
+      <div id="st-exp"></div>
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-label"><span style="font-size:13px;">⚙</span>Settings</div>
+
+    <!-- Row 1: Session time overrides -->
+    <div style="margin-top:12px;margin-bottom:14px;">
+      <div style="font-size:10px;font-family:'DM Mono',monospace;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.9px;margin-bottom:8px;">Session Start &amp; End Time Override</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="setting-group">
+          <label>Official Start Time</label>
+          <input type="datetime-local" id="cfg-start" style="color-scheme:dark;">
+          <span style="font-size:11px;color:var(--text-dim);margin-top:2px;line-height:1.5;">Used to calculate late arrivals. Auto-filled from CSV — override if the session officially started later.</span>
+        </div>
+        <div class="setting-group">
+          <label>Official End Time</label>
+          <input type="datetime-local" id="cfg-end" style="color-scheme:dark;">
+          <span style="font-size:11px;color:var(--text-dim);margin-top:2px;line-height:1.5;">Used to calculate early departures. Auto-filled from CSV — override if the session officially ended earlier.</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:1px;background:var(--border-soft);margin-bottom:14px;"></div>
+
+    <!-- Row 2: Thresholds -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;">
+      <div class="setting-group">
+        <label>Late Arrival Threshold (min)</label>
+        <input type="number" id="cfg-late" value="10" min="1" max="60">
+      </div>
+      <div class="setting-group">
+        <label>Early Departure Threshold (min)</label>
+        <input type="number" id="cfg-early" value="10" min="1" max="60">
+      </div>
+      <div class="setting-group">
+        <label>Completion Threshold (%)</label>
+        <input type="number" id="cfg-complete" value="20" min="1" max="100">
+        <span style="font-size:11px;color:var(--text-dim);line-height:1.5;margin-top:2px;">Min % of session time attended to count as complete. Below this = Marked Incomplete.</span>
+      </div>
+      <div class="setting-group">
+        <label>Breakout Detection — % leave together</label>
+        <input type="number" id="cfg-br" value="55" min="20" max="100">
+        <span style="font-size:11px;color:var(--text-dim);line-height:1.5;margin-top:2px;">% of participants that must leave within ~100s of each other to flag a breakout. Lower = more sensitive; higher = stricter.</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="match-panel">
+    <div class="card" style="border-color:rgba(240,180,41,0.25);">
+      <div class="card-label">⚠ Review Name Matches Before Generating</div>
+      <h3 style="color:var(--gold);margin-bottom:6px;">Confirm Auto-Matches &amp; Resolve Unknowns</h3>
+      <p style="margin-bottom:16px;">Review every match the tool made automatically. Fix any that look wrong, match any unresolved names, and mark leftover Zoom names as <strong>Unknown</strong> if they don't belong to an expected attendee.</p>
+
+      <!-- Two column layout -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+        <!-- LEFT: Auto-matches for review -->
+        <div>
+          <div class="col-head" style="margin-bottom:8px;">✓ Auto-matched — confirm or change</div>
+          <div id="confirmed-matches" style="display:flex;flex-direction:column;gap:6px;max-height:400px;overflow-y:auto;padding-right:4px;"></div>
+        </div>
+
+        <!-- RIGHT: Unresolved -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <!-- Unmatched expected -->
+          <div>
+            <div class="col-head" style="margin-bottom:8px;color:var(--red);">✗ Expected — no match found</div>
+            <div id="unmatched-expected" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;padding-right:4px;"></div>
+          </div>
+          <!-- Unmatched zoom -->
+          <div>
+            <div class="col-head" style="margin-bottom:8px;color:var(--teal);">? Zoom names — not on expected list</div>
+            <div id="unmatched-zoom" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;padding-right:4px;"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Drag pool -->
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-soft);">
+        <div class="col-head" style="margin-bottom:8px;">Drag any Zoom name to reassign it</div>
+        <div class="zoom-pool" id="zoom-pool"></div>
+      </div>
+
+      <button class="btn-generate" style="margin-top:18px;" onclick="applyAndGenerate()">
+        ✓ Confirm &amp; Generate Report
+      </button>
+    </div>
+  </div>
+
+  <button class="btn-generate" id="btn-gen" onclick="runProcess()" disabled>
+    ⚡ Generate Engagement Report
+  </button>
+
+  <div id="preview">
+    <div class="card">
+      <div class="card-label">📋 Report Preview</div>
+      <div class="summary-grid" id="sum-grid"></div>
+      <div class="tab-bar">
+        <button class="tab active" onclick="goTab(this,'tp-main')">Main Sheet</button>
+        <button class="tab" onclick="goTab(this,'tp-notes')">Attendance Notes</button>
+        <button class="tab" onclick="goTab(this,'tp-br')">Breakout Rooms</button>
+      </div>
+      <div class="pane active" id="tp-main">
+        <div class="info-bar" id="main-info"></div>
+        <div class="tbl-wrap"><table id="tbl-main"><thead></thead><tbody></tbody></table></div>
+      </div>
+      <div class="pane" id="tp-notes">
+        <div class="tbl-wrap"><table id="tbl-notes"><thead></thead><tbody></tbody></table></div>
+      </div>
+      <div class="pane" id="tp-br">
+        <div id="br-content"></div>
+      </div>
+      <button class="btn-dl" onclick="downloadExcel()">⬇ Download Excel Report (.xlsx)</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══ STATE ═══
+let zoomRows = [], sessionMeta = {}, expectedNames = [], nameMap = {}, report = null;
+
+// ═══ FILE HANDLING ═══
+function setupDrop(dzId, inputId, handler) {
+  const dz = document.getElementById(dzId);
+  document.getElementById(inputId).addEventListener('change', e => { if(e.target.files[0]) handler(e.target.files[0]); });
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); if(e.dataTransfer.files[0]) handler(e.dataTransfer.files[0]); });
+}
+
+setupDrop('dz-zoom','fi-zoom', file => {
+  document.getElementById('fn-zoom').textContent = file.name;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      parseZoomCSV(e.target.result);
+      setBadge('st-zoom','ok',`✓ ${zoomRows.length} records · ${Object.keys(groupByName(zoomRows)).length} unique participants`);
+      // Auto-fill start/end fields from the CSV meta — user can then override
+      if(sessionMeta.startDt) document.getElementById('cfg-start').value = toDatetimeLocal(sessionMeta.startDt);
+      if(sessionMeta.endDt)   document.getElementById('cfg-end').value   = toDatetimeLocal(sessionMeta.endDt);
+    } catch(err) { setBadge('st-zoom','err','✗ ' + err.message); }
+    checkReady();
+  };
+  r.readAsText(file);
+});
+
+setupDrop('dz-exp','fi-exp', file => {
+  document.getElementById('fn-exp').textContent = file.name;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'binary'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1});
+      expectedNames = rows.map(r=>r[0]).filter(v=>v&&String(v).trim()).map(v=>String(v).trim());
+      if(expectedNames.length && /name|attendee|participant/i.test(expectedNames[0])) expectedNames = expectedNames.slice(1);
+      setBadge('st-exp','ok',`✓ ${expectedNames.length} expected attendees`);
+    } catch(err) { setBadge('st-exp','err','✗ ' + err.message); }
+    checkReady();
+  };
+  r.readAsBinaryString(file);
+});
+
+function setBadge(id,type,msg){ document.getElementById(id).innerHTML=`<div class="badge ${type}">${msg}</div>`; }
+function checkReady(){ document.getElementById('btn-gen').disabled=!(zoomRows.length&&expectedNames.length); }
+
+// ═══ CSV PARSER ═══
+function parseZoomCSV(text) {
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+
+  // Line 0 = session meta VALUES (Topic, ID, Host, Duration, Start, End, Participants)
+  // Line 1 = blank, Line 2 = participant column headers  (skip any "Topic","ID" header line)
+  // Find the FIRST line that doesn't start with "Topic" and has commas — that's the meta values
+  let metaLineIdx = 0;
+  for(let i=0;i<Math.min(5,lines.length);i++){
+    const lower = lines[i].toLowerCase();
+    // skip pure header lines like "Topic,ID,Host,..."
+    if(lower.startsWith('topic') && lower.includes('host')) continue;
+    metaLineIdx = i; break;
+  }
+  const meta = csvLine(lines[metaLineIdx]);
+  sessionMeta = {
+    topic:    meta[0]||'',
+    id:       meta[1]||'',
+    host:     meta[2]||'',
+    duration: parseInt(meta[3])||0,
+    // store as parsed Date objects so late/early math works
+    startDt:  parsedt(meta[4]),
+    endDt:    parsedt(meta[5]),
+    start:    meta[4]||'',
+    end:      meta[5]||'',
+    participants: parseInt(meta[6])||0
+  };
+
+  let hi=-1;
+  for(let i=1;i<lines.length;i++){ if(/name/i.test(lines[i])&&/join/i.test(lines[i])){hi=i;break;} }
+  if(hi<0) throw new Error('No participant header found');
+  const hdrs=csvLine(lines[hi]).map(h=>h.toLowerCase());
+  const iN=hdrs.findIndex(h=>h.includes('name')), iE=hdrs.findIndex(h=>h.includes('email'));
+  const iJ=hdrs.findIndex(h=>h.includes('join')), iL=hdrs.findIndex(h=>h.includes('leave'));
+  const iD=hdrs.findIndex(h=>h.includes('duration')), iG=hdrs.findIndex(h=>h.includes('guest'));
+  zoomRows=[];
+  for(let i=hi+1;i<lines.length;i++){
+    const p=csvLine(lines[i]); if(p.length<3) continue;
+    const name=(p[iN]||'').trim(); if(!name) continue;
+    zoomRows.push({ name, email:iE>=0?(p[iE]||'').trim():'', joinTime:iJ>=0?parsedt(p[iJ]):null, leaveTime:iL>=0?parsedt(p[iL]):null, duration:iD>=0?parseInt(p[iD])||0:0, isGuest:iG>=0?p[iG].trim().toLowerCase()==='yes':true });
+  }
+}
+
+function csvLine(line){
+  const r=[];let cur='',inQ=false;
+  for(const c of line){if(c==='"'){inQ=!inQ;continue;}if(c===','&&!inQ){r.push(cur);cur='';continue;}cur+=c;}
+  r.push(cur);return r;
+}
+function parsedt(s){ if(!s)return null;const d=new Date(s.trim());return isNaN(d.getTime())?null:d; }
+function toDatetimeLocal(d){
+  // Format a Date as "YYYY-MM-DDTHH:MM" for datetime-local inputs
+  const pad=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function groupByName(rows){ const g={};for(const r of rows){if(!g[r.name])g[r.name]=[];g[r.name].push(r);}return g; }
+
+// ═══ NAME MATCHING ═══
+function norm(s){ return s.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim(); }
+function simScore(a,b){
+  a=norm(a);b=norm(b);
+  if(a===b)return 1;
+  if(a.includes(b)||b.includes(a))return 0.88;
+  const ta=new Set(a.split(' ')),tb=new Set(b.split(' '));
+  const inter=[...ta].filter(t=>tb.has(t)).length;
+  const union=new Set([...ta,...tb]).size;
+  return Math.max(inter/union,lvSim(a,b));
+}
+function lvSim(a,b){ if(!a.length||!b.length)return 0;const[long,short]=a.length>=b.length?[a,b]:[b,a];return(long.length-lv(long,short))/long.length; }
+function lv(a,b){
+  const m=a.length,n=b.length;
+  const dp=Array.from({length:m+1},(_,i)=>Array.from({length:n+1},(_,j)=>i===0?j:j===0?i:0));
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  return dp[m][n];
+}
+function uniqueZoomNames(){ const s=new Set();return zoomRows.map(r=>r.name).filter(n=>{if(s.has(n))return false;s.add(n);return true;}); }
+
+function autoMatch(){
+  const zNames=uniqueZoomNames(); nameMap={}; const used=new Set(); const unmatched=[];
+  for(const exp of expectedNames){
+    let best=0,bestZ=null;
+    for(const zn of zNames){const s=simScore(exp,zn);if(s>best){best=s;bestZ=zn;}}
+    if(best>=0.72&&!used.has(bestZ)){nameMap[exp]=bestZ;used.add(bestZ);}
+    else unmatched.push(exp);
+  }
+  return{unmatched, unmatchedZoom:zNames.filter(zn=>!used.has(zn))};
+}
+
+// ═══ BREAKOUT DETECTION ═══
+// Strategy: cluster leave times → each cluster is a breakout START.
+// A participant's row is labeled "Breakout Room N" if its join time falls
+// WITHIN the breakout window (earliest join → latest leave across all BR rows).
+// brMap: zoomName → Set of brNums they participated in.
+function detectBreakouts(sessionStart, sessionEnd){
+  const pct=parseInt(document.getElementById('cfg-br').value)/100;
+  const allZoomNames=uniqueZoomNames(), N=allZoomNames.length;
+
+  // Cluster all leave times within a 100s window
+  const leaves=zoomRows.filter(r=>r.leaveTime).map(r=>r.leaveTime.getTime()).sort((a,b)=>a-b);
+  const WIN=100*1000;
+  const clusters=[];
+  let i=0;
+  while(i<leaves.length){
+    let j=i;
+    while(j<leaves.length&&leaves[j]-leaves[i]<=WIN)j++;
+    if(j-i>=3) clusters.push({t:leaves[i],tEnd:leaves[j-1],count:j-i});
+    i=j;
+  }
+
+  const breakouts=[]; let brNum=1;
+  for(const cl of clusters){
+    if(cl.count/N<pct) continue;
+    // Skip clusters at/near session end (normal departure)
+    if(sessionEnd&&Math.abs(cl.tEnd-sessionEnd.getTime())<4*60*1000) continue;
+    // Skip clusters at session start
+    if(sessionStart&&cl.t-sessionStart.getTime()<90*1000) continue;
+
+    // KEY FIX: skip clusters that fall inside an already-detected breakout's TRUE window.
+    // windowEnd is computed as the latest leave time of rows that joined during the breakout
+    // entry window — this correctly spans the full breakout period and prevents the
+    // mass-rejoin-back-to-main-session from being treated as a new breakout start.
+    if(breakouts.some(br=>cl.t<=br.windowEnd)) continue;
+
+    // Confirm a matching rejoin cluster within 3 min
+    const RWIN=180*1000;
+    const rejoinTimes=zoomRows
+      .filter(r=>r.joinTime&&r.joinTime.getTime()>cl.t&&r.joinTime.getTime()<=cl.t+RWIN)
+      .map(r=>r.joinTime.getTime()).sort((a,b)=>a-b);
+    if(rejoinTimes.length<cl.count*0.4) continue;
+
+    // Compute TRUE window end: the latest leave time of any row that
+    // joined during the breakout entry window (cluster ± RWIN).
+    // This spans the full breakout period regardless of how long it lasts.
+    const entryEnd=cl.t+RWIN;
+    const brRows=zoomRows.filter(r=>{
+      const jt=r.joinTime?r.joinTime.getTime():null;
+      return jt&&jt>=cl.t-30000&&jt<=entryEnd;
+    });
+    const trueWindowEnd=brRows.length
+      ? Math.max(...brRows.map(r=>r.leaveTime?r.leaveTime.getTime():0))
+      : rejoinTimes[rejoinTimes.length-1]+120000;
+
+    // Attendees: all participants with a row joining inside the full window
+    const attendees=[...new Set(
+      zoomRows
+        .filter(r=>{const jt=r.joinTime?r.joinTime.getTime():null;return jt&&jt>=cl.t-30000&&jt<=trueWindowEnd;})
+        .map(r=>r.name)
+    )];
+
+    breakouts.push({
+      number:      brNum++,
+      windowStart: new Date(cl.t-60000),
+      windowEnd:   trueWindowEnd,          // stored as ms timestamp for comparison
+      clusterTime: new Date(cl.t),
+      rejoinTime:  new Date(rejoinTimes[0]),
+      durationMin: Math.round((rejoinTimes[0]-cl.t)/60000),
+      attendees
+    });
+  }
+  return breakouts;
+}
+
+// Build brMap: zoomName → Set<brNum>
+// A row belongs to a breakout if its JOIN TIME falls after the mass-leave cluster
+// and its LEAVE TIME falls before the rejoin window ends.
+// This mirrors exactly how the reference file labels rows.
+function buildBrMap(breakouts){
+  const brMap={};
+  for(const br of breakouts){
+    const clT = br.clusterTime.getTime();
+    const endT= br.windowEnd; // plain ms timestamp
+    for(const row of zoomRows){
+      const jt=row.joinTime?row.joinTime.getTime():null;
+      if(!jt) continue;
+      if(jt>=clT-30000&&jt<=endT){
+        if(!brMap[row.name])brMap[row.name]=new Set();
+        brMap[row.name].add(br.number);
+      }
+    }
+  }
+  return brMap;
+}
+
+// Annotate each raw row with its breakout label.
+function annotateRows(breakouts){
+  return zoomRows.map(row=>{
+    let brLabel=null;
+    const jt=row.joinTime?row.joinTime.getTime():null;
+    if(jt){
+      for(const br of breakouts){
+        const clT=br.clusterTime.getTime();
+        const endT=br.windowEnd; // plain ms timestamp
+        if(jt>=clT-30000&&jt<=endT){
+          brLabel=`Breakout Room ${br.number}`;
+          break;
+        }
+      }
+    }
+    return{...row,brLabel};
+  });
+}
+
+// ═══ PROCESS ENTRY ═══
+// Always show the review panel — even if everything auto-matched,
+// the user should confirm before generating.
+function runProcess(){
+  autoMatch(); // populates nameMap
+  showMatchPanel();
+}
+
+// State for the review panel
+let unknownZoomNames = new Set(); // zoom names marked as Unknown by user
+let aliasMap = {};                // exp → Set of additional zoom name aliases
+
+function showMatchPanel(){
+  document.getElementById('match-panel').style.display='block';
+  document.getElementById('btn-gen').style.display='none';
+
+  const allZoomNames = uniqueZoomNames();
+  const usedZoom = new Set(Object.values(nameMap));
+  const unmatchedExpected = expectedNames.filter(exp=>!nameMap[exp]);
+  const unmatchedZoom = allZoomNames.filter(zn=>!usedZoom.has(zn));
+  unknownZoomNames = new Set();
+  aliasMap = {};
+
+  // ── Zoom pool (all zoom names, draggable) ──
+  const poolEl=document.getElementById('zoom-pool');
+  poolEl.innerHTML='';
+  allZoomNames.forEach(zn=>{
+    const ch=document.createElement('div');
+    ch.className='zchip'; ch.textContent=zn; ch.dataset.name=zn; ch.draggable=true;
+    ch.id=`zchip-${CSS.escape(zn)}`;
+    ch.addEventListener('dragstart',e=>{e.dataTransfer.setData('zn',zn);ch.classList.add('dragging');});
+    ch.addEventListener('dragend',()=>ch.classList.remove('dragging'));
+    if(usedZoom.has(zn)) ch.classList.add('used');
+    poolEl.appendChild(ch);
+  });
+
+  // ── Confirmed matches (left column) ──
+  const confirmedEl=document.getElementById('confirmed-matches');
+  confirmedEl.innerHTML='';
+  if(Object.keys(nameMap).length===0){
+    confirmedEl.innerHTML='<div style="font-size:12px;color:var(--text-dim);padding:8px;">No auto-matches found.</div>';
+  }
+  Object.entries(nameMap).forEach(([exp,zn])=>{
+    const row=document.createElement('div');
+    row.className='confirmed-row';
+    row.dataset.exp=exp;
+    row.style.cssText='display:grid;grid-template-columns:1fr 22px 1fr 28px;gap:6px;align-items:start;';
+
+    const expEl=document.createElement('div');
+    expEl.className='confirmed-exp'; expEl.textContent=exp;
+
+    const arrow=document.createElement('div');
+    arrow.style.cssText='text-align:center;color:var(--text-dim);font-size:12px;padding-top:8px;'; arrow.textContent='→';
+
+    // Right side: primary slot + alias zone stacked
+    const rightCol=document.createElement('div');
+    rightCol.style.cssText='display:flex;flex-direction:column;gap:4px;';
+
+    const slot=document.createElement('div');
+    slot.className='match-slot filled'; slot.dataset.exp=exp; slot.dataset.matched=zn;
+    const span=document.createElement('span'); span.textContent=zn; slot.appendChild(span);
+    const clearBtn=document.createElement('button'); clearBtn.className='x'; clearBtn.textContent='×';
+    clearBtn.onclick=()=>clearConfirmedSlot(slot,exp,zn);
+    slot.appendChild(clearBtn);
+    setupDropTarget(slot,exp);
+
+    // Alias zone
+    const aliasZone=document.createElement('div');
+    aliasZone.className='alias-zone';
+    aliasZone.dataset.exp=exp;
+    aliasZone.innerHTML='<span class="alias-label">+ drop alias names here</span>';
+    aliasZone.addEventListener('dragover',e=>{e.preventDefault();aliasZone.classList.add('drag-hover');});
+    aliasZone.addEventListener('dragleave',()=>aliasZone.classList.remove('drag-hover'));
+    aliasZone.addEventListener('drop',e=>{
+      e.preventDefault(); aliasZone.classList.remove('drag-hover');
+      addAlias(exp, e.dataTransfer.getData('zn'), aliasZone);
+    });
+
+    rightCol.appendChild(slot);
+    rightCol.appendChild(aliasZone);
+
+    const swapBtn=document.createElement('button');
+    swapBtn.className='btn-swap'; swapBtn.title='Change match'; swapBtn.textContent='✎';
+    swapBtn.style.cssText='align-self:start;margin-top:6px;';
+    swapBtn.onclick=()=>clearConfirmedSlot(slot,exp,zn);
+
+    row.appendChild(expEl); row.appendChild(arrow); row.appendChild(rightCol); row.appendChild(swapBtn);
+    confirmedEl.appendChild(row);
+  });
+
+  // ── Unmatched expected names (right column top) ──
+  const unmatchedExpEl=document.getElementById('unmatched-expected');
+  unmatchedExpEl.innerHTML='';
+  if(unmatchedExpected.length===0){
+    unmatchedExpEl.innerHTML='<div style="font-size:12px;color:var(--green);padding:8px;">✓ All expected attendees matched.</div>';
+  }
+  unmatchedExpected.forEach(exp=>{
+    const row=document.createElement('div'); row.className='unmatched-exp-row';
+    const chip=document.createElement('div'); chip.className='unmatched-exp-chip'; chip.textContent=exp;
+    const arrow=document.createElement('div');
+    arrow.style.cssText='text-align:center;color:var(--text-dim);font-size:12px;'; arrow.textContent='→';
+    const slot=document.createElement('div');
+    slot.className='match-slot'; slot.dataset.exp=exp; slot.textContent='Drop Zoom name here';
+    setupDropTarget(slot,exp);
+    row.appendChild(chip); row.appendChild(arrow); row.appendChild(slot);
+    unmatchedExpEl.appendChild(row);
+  });
+
+  // ── Unmatched zoom names (right column bottom) ──
+  const unmatchedZoomEl=document.getElementById('unmatched-zoom');
+  unmatchedZoomEl.innerHTML='';
+  if(unmatchedZoom.length===0){
+    unmatchedZoomEl.innerHTML='<div style="font-size:12px;color:var(--green);padding:8px;">✓ All Zoom names accounted for.</div>';
+  }
+  unmatchedZoom.forEach(zn=>{
+    const row=document.createElement('div'); row.className='zoom-unmatched-row';
+    const chip=document.createElement('div');
+    chip.className='zoom-unmatched-chip'; chip.textContent=zn;
+    chip.draggable=true;
+    chip.addEventListener('dragstart',e=>{e.dataTransfer.setData('zn',zn);chip.classList.add('dragging');});
+    chip.addEventListener('dragend',()=>chip.classList.remove('dragging'));
+    chip.dataset.name=zn;
+
+    const unknownBtn=document.createElement('button');
+    unknownBtn.className='btn-unknown'; unknownBtn.textContent='Mark Unknown';
+    unknownBtn.dataset.zn=zn;
+    unknownBtn.onclick=()=>toggleUnknown(zn,unknownBtn,row);
+
+    row.appendChild(chip); row.appendChild(unknownBtn);
+    unmatchedZoomEl.appendChild(row);
+  });
+}
+
+function setupDropTarget(slot, exp){
+  slot.addEventListener('dragover',e=>{e.preventDefault();slot.classList.add('hover');});
+  slot.addEventListener('dragleave',()=>slot.classList.remove('hover'));
+  slot.addEventListener('drop',e=>{
+    e.preventDefault(); slot.classList.remove('hover');
+    fillMatchSlot(slot, exp, e.dataTransfer.getData('zn'));
+  });
+}
+
+function fillMatchSlot(slot, exp, zn){
+  if(!zn) return;
+  // Remove this zoom name from any other slot it was in
+  document.querySelectorAll('.match-slot.filled').forEach(s=>{
+    if(s.dataset.matched===zn && s!==slot){
+      const oldExp=s.dataset.exp;
+      s.className='match-slot'; s.dataset.matched=''; s.innerHTML='Drop Zoom name here';
+      delete nameMap[oldExp];
+      setupDropTarget(s, oldExp);
+    }
+  });
+  // Un-mark unknown if it was marked
+  unknownZoomNames.delete(zn);
+  document.querySelectorAll('.btn-unknown').forEach(b=>{
+    if(b.dataset.zn===zn){b.classList.remove('marked');b.textContent='Mark Unknown';}
+  });
+
+  slot.className='match-slot filled'; slot.dataset.matched=zn; slot.innerHTML='';
+  const span=document.createElement('span'); span.textContent=zn; slot.appendChild(span);
+  const clearBtn=document.createElement('button'); clearBtn.className='x'; clearBtn.textContent='×';
+  clearBtn.onclick=()=>clearAnySlot(slot,exp,zn);
+  slot.appendChild(clearBtn);
+  setupDropTarget(slot,exp);
+  nameMap[exp]=zn;
+
+  // Mark chip used in pool
+  setChipUsed(zn, true);
+  // Remove from unmatched-zoom list if present
+  setZoomRowLinked(zn, true);
+}
+
+function clearAnySlot(slot, exp, zn){
+  slot.className='match-slot'; slot.innerHTML='Drop Zoom name here';
+  delete slot.dataset.matched;
+  delete nameMap[exp];
+  setupDropTarget(slot, exp);
+  setChipUsed(zn, false);
+  setZoomRowLinked(zn, false);
+}
+
+function clearConfirmedSlot(slot, exp, zn){
+  clearAnySlot(slot, exp, zn);
+}
+
+function setChipUsed(zn, used){
+  const ch=document.getElementById(`zchip-${CSS.escape(zn)}`);
+  if(ch) ch.classList.toggle('used', used);
+}
+
+function setZoomRowLinked(zn, linked){
+  // Show/hide the unmatched-zoom row for this name
+  document.querySelectorAll('.zoom-unmatched-row').forEach(row=>{
+    const chip=row.querySelector('.zoom-unmatched-chip');
+    if(chip&&chip.dataset.name===zn) row.style.display=linked?'none':'flex';
+  });
+}
+
+function addAlias(exp, zn, aliasZone){
+  if(!zn) return;
+  // Can't alias a zoom name that's a primary match for someone else
+  const alreadyPrimary = Object.entries(nameMap).find(([e,z])=>z===zn && e!==exp);
+  if(alreadyPrimary){ alert(`"${zn}" is already the primary match for "${alreadyPrimary[0]}". Remove it there first.`); return; }
+  // Init aliasMap entry
+  if(!aliasMap[exp]) aliasMap[exp]=new Set();
+  if(aliasMap[exp].has(zn)) return; // already added
+  aliasMap[exp].add(zn);
+
+  // Add chip to alias zone
+  const label = aliasZone.querySelector('.alias-label');
+  if(label) label.remove();
+  const chip=document.createElement('span'); chip.className='alias-chip';
+  chip.dataset.zn=zn;
+  chip.innerHTML=`${zn}<button class="ax" title="Remove alias">×</button>`;
+  chip.querySelector('.ax').onclick=()=>removeAlias(exp, zn, chip, aliasZone);
+  aliasZone.appendChild(chip);
+
+  // Mark as used
+  setChipUsed(zn, true);
+  setZoomRowLinked(zn, true);
+  unknownZoomNames.delete(zn);
+}
+
+function removeAlias(exp, zn, chip, aliasZone){
+  if(aliasMap[exp]) aliasMap[exp].delete(zn);
+  chip.remove();
+  if(aliasZone.querySelectorAll('.alias-chip').length===0){
+    const lbl=document.createElement('span'); lbl.className='alias-label';
+    lbl.textContent='+ drop alias names here'; aliasZone.appendChild(lbl);
+  }
+  setChipUsed(zn, false);
+  setZoomRowLinked(zn, false);
+}
+
+function toggleUnknown(zn, btn, row){
+  if(unknownZoomNames.has(zn)){
+    unknownZoomNames.delete(zn);
+    btn.classList.remove('marked'); btn.textContent='Mark Unknown';
+    row.style.opacity='1';
+  } else {
+    unknownZoomNames.add(zn);
+    btn.classList.add('marked'); btn.textContent='✓ Unknown';
+    row.style.opacity='0.5';
+  }
+}
+
+function applyAndGenerate(){
+  // nameMap is already kept live as user drags — just generate
+  document.getElementById('match-panel').style.display='none';
+  generateReport();
+}
+
+// ═══ GENERATE REPORT ═══
+function generateReport(){
+  const lateThresh=parseInt(document.getElementById('cfg-late').value)||10;
+  const earlyThresh=parseInt(document.getElementById('cfg-early').value)||10;
+
+  // Use the user-overrideable start/end times from the settings inputs
+  // These are auto-populated from the CSV but can be manually adjusted
+  const cfgStart = document.getElementById('cfg-start').value;
+  const cfgEnd   = document.getElementById('cfg-end').value;
+  const sessionStart = cfgStart ? new Date(cfgStart) : sessionMeta.startDt;
+  const sessionEnd   = cfgEnd   ? new Date(cfgEnd)   : sessionMeta.endDt;
+  const sessionDur=sessionMeta.duration;
+  const byName=groupByName(zoomRows);
+
+  // Bug 2+3 fix: use new detection and labeling pipeline
+  const breakouts=detectBreakouts(sessionStart, sessionEnd);
+  const brMap=buildBrMap(breakouts);
+
+  // Bug 5 fix: annotateRows uses correct window-based logic
+  const annotated=annotateRows(breakouts);
+
+  // Sort: alphabetically then chronologically
+  const mainRows=[...annotated].sort((a,b)=>{const nc=a.name.localeCompare(b.name);return nc!==0?nc:(a.joinTime||0)-(b.joinTime||0);});
+
+  // Per-person summary — collect rows from primary match AND any alias zoom names
+  const personSummary=expectedNames.map(exp=>{
+    const zn=nameMap[exp];
+    if(!zn) return{exp,zn:null,rows:[],status:'Absent',totalMin:0,attendPct:0,firstJoin:null,lastLeave:null,lateMin:0,earlyMin:0};
+
+    // Primary rows
+    let rows=[...(byName[zn]||[])];
+    // Alias rows (e.g. "Ilke" rows when primary is "Ilke Karayigitoglu")
+    const aliases=aliasMap[exp]||new Set();
+    for(const alias of aliases){
+      rows=[...rows,...(byName[alias]||[])];
+    }
+
+    if(!rows.length) return{exp,zn,rows:[],status:'Absent',totalMin:0,attendPct:0,firstJoin:null,lastLeave:null,lateMin:0,earlyMin:0};
+    const firstJoin=rows.reduce((a,r)=>(!a||r.joinTime<a)?r.joinTime:a,null);
+    const lastLeave=rows.reduce((a,r)=>(!a||r.leaveTime>a)?r.leaveTime:a,null);
+    const totalMin=rows.reduce((a,r)=>a+r.duration,0);
+    const attendPct=sessionDur>0?Math.min(100,Math.round(totalMin/sessionDur*100)):0;
+    const lateMin=sessionStart&&firstJoin?Math.max(0,Math.round((firstJoin-sessionStart)/60000)):0;
+    const earlyMin=sessionEnd&&lastLeave?Math.max(0,Math.round((sessionEnd-lastLeave)/60000)):0;
+    const flags=[];
+    if(lateMin>lateThresh)flags.push('Late');
+    if(earlyMin>earlyThresh)flags.push('Early');
+    return{exp,zn,rows,status:flags.join('+')||'Attended',totalMin,attendPct,firstJoin,lastLeave,lateMin,earlyMin};
+  });
+
+  // Mark both primary and alias zoom names as used so they don't appear as unlisted
+  const usedZoom=new Set(Object.values(nameMap));
+  for(const aliases of Object.values(aliasMap)){
+    for(const alias of aliases) usedZoom.add(alias);
+  }
+  // Zoom names not matched to anyone: split into explicitly-marked Unknown vs still-unlisted
+  const allUnaccounted=uniqueZoomNames().filter(zn=>!usedZoom.has(zn));
+  const unknownList=allUnaccounted.filter(zn=>unknownZoomNames.has(zn));
+  const unlisted=allUnaccounted.filter(zn=>!unknownZoomNames.has(zn));
+  const lateList=personSummary.filter(p=>p.status.includes('Late'));
+  const earlyList=personSummary.filter(p=>p.status.includes('Early'));
+  const absentList=personSummary.filter(p=>p.status==='Absent');
+  const completeThresh=parseInt(document.getElementById('cfg-complete').value)||20;
+  const incomplete=personSummary.filter(p=>p.status!=='Absent'&&p.attendPct<completeThresh&&p.attendPct>0);
+
+  report={sessionMeta,mainRows,personSummary,unlisted,unknownList,lateList,earlyList,absentList,incomplete,breakouts,brMap,byName,expectedNames,nameMap};
+  renderPreview();
+}
+
+// ═══ RENDER PREVIEW ═══
+function renderPreview(){
+  const R=report;
+  const attended=R.personSummary.filter(p=>p.status!=='Absent').length;
+  const absent=R.personSummary.filter(p=>p.status==='Absent').length;
+  document.getElementById('sum-grid').innerHTML=`
+    <div class="sum-tile c-teal"><div class="n">${attended}</div><div class="l">Attended</div></div>
+    <div class="sum-tile c-red"><div class="n">${absent}</div><div class="l">Absent</div></div>
+    <div class="sum-tile c-gold"><div class="n">${R.lateList.length}</div><div class="l">Late/Early</div></div>
+    <div class="sum-tile c-pur"><div class="n">${R.breakouts.length}</div><div class="l">Breakouts</div></div>
+    <div class="sum-tile c-grn"><div class="n">${(R.unknownList||[]).length+R.unlisted.length}</div><div class="l">Unmatched</div></div>
+  `;
+
+  document.getElementById('main-info').textContent=`Each row = one Zoom session segment. Breakout periods are labeled in the Email column. Sorted alphabetically then chronologically — matching the client report structure.`;
+
+  renderTable('tbl-main',
+    ['Name','Email / Breakout Label','Join Time','Leave Time','Duration (min)'],
+    R.mainRows.map(r=>[r.name, r.brLabel?`<span class="tag br">${r.brLabel}</span>`:(r.email||''), r.joinTime?fmtDT(r.joinTime):'—', r.leaveTime?fmtDT(r.leaveTime):'—', r.duration])
+  );
+
+  // Notes table
+  const brCols=R.breakouts.map(br=>`BO${br.number} Missing`);
+  const notesRows=[];
+  const allUnknown=[...(R.unknownList||[]),...R.unlisted];
+  if(allUnknown.length){
+    notesRows.push([`<span class="tag unknown">Unknown Users</span>`,'Notes','','','','']);
+    allUnknown.forEach(u=>notesRows.push([u,'','','','','']));
+    notesRows.push(['','','','','','']);
+  }
+  const lateHeader=['Arrived Late','','',...R.breakouts.map(br=>`Did not attend BO${br.number}`)];
+  notesRows.push(lateHeader.map((h,i)=>i===0?`<span class="tag late">${h}</span>`:`<em style="font-size:11px;color:var(--text-dim);">${h}</em>`));
+  R.lateList.forEach(p=>{
+    const missedBRs=R.breakouts.map(br=>(R.brMap[p.zn]||new Set()).has(br.number)?'':p.exp);
+    notesRows.push([p.exp,p.firstJoin?fmtDT(p.firstJoin):'',...missedBRs]);
+  });
+  notesRows.push(['','','','','','']);
+  notesRows.push([`<span class="tag early">Left Early</span>`,'','','','','']);
+  R.earlyList.forEach(p=>notesRows.push([p.exp,p.lastLeave?fmtDT(p.lastLeave):'','','','','']));
+  if(R.incomplete.length){
+    notesRows.push(['','','','','','']);
+    notesRows.push([`<span class="tag incomp">Marked Incomplete</span>`,'','','','','']);
+    R.incomplete.forEach(p=>notesRows.push([p.exp,p.totalMin+' mins','','','','']));
+  }
+  if(R.absentList.length){
+    notesRows.push(['','','','','','']);
+    notesRows.push([`<span class="tag absent">Absent</span>`,'','','','','']);
+    R.absentList.forEach(p=>notesRows.push([p.exp,'','','','','']));
+  }
+
+  renderTable('tbl-notes',['Name / Category','Time / Detail','Notes',...brCols],notesRows);
+
+  // Breakout preview
+  const brEl=document.getElementById('br-content');
+  if(!R.breakouts.length){
+    brEl.innerHTML='<div class="info-bar">No breakout rooms detected. Try lowering the breakout threshold.</div>';
+  } else {
+    brEl.innerHTML='';
+    R.breakouts.forEach(br=>{
+      const sec=document.createElement('div'); sec.className='br-section';
+      sec.innerHTML=`<h4>Breakout Room ${br.number}</h4><div class="info-bar" style="margin-bottom:10px;">Mass leave detected: ${fmtDT(br.clusterTime)} &nbsp;·&nbsp; First rejoin: ${fmtDT(br.rejoinTime)} &nbsp;·&nbsp; ~${br.durationMin} min &nbsp;·&nbsp; ${br.attendees.length} participants</div>`;
+      const missed=R.personSummary.filter(p=>p.zn&&!(R.brMap[p.zn]||new Set()).has(br.number)&&p.status!=='Absent');
+      renderTableInto(sec,['Zoom Name','Expected Name','Status'],
+        [...br.attendees.map(zn=>{
+          const e=Object.entries(R.nameMap).find(([e2,z])=>z===zn);
+          return[zn,e?e[0]:'—',`<span class="tag ok">Attended</span>`];
+        }),
+        ...missed.map(p=>[p.zn||'—',p.exp,`<span class="tag absent">Did not attend</span>`])]
+      );
+      brEl.appendChild(sec);
+    });
+  }
+
+  document.getElementById('preview').style.display='block';
+  document.getElementById('preview').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderTable(id,headers,rows){
+  const t=document.getElementById(id);
+  t.querySelector('thead').innerHTML='<tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+  t.querySelector('tbody').innerHTML=rows.map(r=>'<tr>'+r.map(c=>`<td>${c??''}</td>`).join('')+'</tr>').join('');
+}
+function renderTableInto(parent,headers,rows){
+  const wrap=document.createElement('div');wrap.className='tbl-wrap';
+  const t=document.createElement('table');
+  t.innerHTML='<thead><tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>`<td>${c??''}</td>`).join('')+'</tr>').join('')+'</tbody>';
+  wrap.appendChild(t);parent.appendChild(wrap);
+}
+function goTab(btn,paneId){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');document.getElementById(paneId).classList.add('active');
+}
+function fmtDT(d){
+  if(!d)return'—';
+  return d.toLocaleString('en-US',{month:'2-digit',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+}
+
+// ═══ EXCEL EXPORT ═══
+// Uses xlsx-js-style which supports cell .s style objects natively
+function cs(style){ return style; } // cell style helper — just for readability
+
+function styledCell(v, style){
+  // Create a cell object with value + style for xlsx-js-style
+  const t = typeof v === 'number' ? 'n' : 's';
+  return { v: v??'', t, s: style };
+}
+
+function applyStyle(ws, addr, style){
+  if(!ws[addr]) return;
+  ws[addr].s = style;
+}
+
+function applyRowStyle(ws, rowIdx, nCols, style){
+  for(let c=0;c<nCols;c++){
+    const addr=XLSX.utils.encode_cell({r:rowIdx,c});
+    if(ws[addr]) ws[addr].s=style;
+  }
+}
+
+function downloadExcel(){
+  const R=report, sm=R.sessionMeta;
+  const wb=XLSX.utils.book_new();
+
+  // ── Common styles ──
+  const styleHeader = { font:{bold:true,sz:11,color:{rgb:'FFFFFF'}}, fill:{patternType:'solid',fgColor:{rgb:'1A2E45'}}, alignment:{horizontal:'left',vertical:'center'} };
+  const styleMeta   = { font:{bold:true,sz:10}, fill:{patternType:'solid',fgColor:{rgb:'E8EDF5'}}, alignment:{horizontal:'left'} };
+  const styleSection= { font:{bold:true,sz:11}, fill:{patternType:'solid',fgColor:{rgb:'E8EDF5'}}, alignment:{horizontal:'left',vertical:'center'} };
+  const styleBrLabel= (rgb)=>({ font:{bold:true,sz:12}, fill:{patternType:'solid',fgColor:{rgb}}, alignment:{horizontal:'center',vertical:'center'}, border:{bottom:{style:'thin',color:{rgb:'AAAAAA'}}} });
+
+  // ── Sheet 1: Main data ──
+  const s1=[
+    ['Topic','ID','Host','Duration (minutes)','Start time','End time','Participants'],
+    [sm.topic, sm.id, sm.host, sm.duration, sm.start, sm.end, sm.participants],
+    [],
+    ['Name (original name)','Email','Join time','Leave time','Duration (minutes)',null,null]
+  ];
+  for(const row of R.mainRows){
+    s1.push([row.name, row.brLabel||row.email||null, row.joinTime?fmtXL(row.joinTime):null, row.leaveTime?fmtXL(row.leaveTime):null, row.duration, null, null]);
+  }
+  const ws1=XLSX.utils.aoa_to_sheet(s1);
+  ws1['!cols']=[28,20,22,22,18,4,4].map(w=>({wch:w}));
+
+  // Style row 0 (column header) and row 3 (participant header)
+  applyRowStyle(ws1, 0, 7, styleHeader);
+  applyRowStyle(ws1, 3, 5, styleHeader);
+  // Style meta row
+  applyRowStyle(ws1, 1, 7, styleMeta);
+  // Style breakout label cells in Email column
+  s1.forEach((row,ri)=>{
+    if(ri>3 && row[1] && typeof row[1]==='string' && row[1].startsWith('Breakout Room')){
+      const addr=XLSX.utils.encode_cell({r:ri,c:1});
+      if(ws1[addr]) ws1[addr].s={ font:{italic:true,color:{rgb:'6633AA'}}, alignment:{horizontal:'left'} };
+    }
+  });
+
+  const dt=sm.startDt;
+  const sName=dt?`W_${sm.id}_${dt.getFullYear()}_${String(dt.getMonth()+1).padStart(2,'0')}_${String(dt.getDate()).padStart(2,'0')}`:'Attendance Data';
+  XLSX.utils.book_append_sheet(wb,ws1,sName.slice(0,31));
+
+  // ── Sheet 2: Attendance Notes ──
+  const nCols=R.breakouts.length+3;
+  const blank=()=>Array(nCols).fill(null);
+  const brColHeaders=R.breakouts.map(br=>`Did not attend BO${br.number}`);
+
+  const s2=[blank()];
+  s2.push(['Unknown Users ','Notes',...Array(nCols-2).fill(null)]);
+  [...(R.unknownList||[]),...R.unlisted].forEach(u=>s2.push([u,...Array(nCols-1).fill(null)]));
+  s2.push(blank());
+  s2.push(['Arrived Late',null,null,...brColHeaders]);
+  R.lateList.forEach(p=>{
+    const mc=R.breakouts.map(br=>(R.brMap[p.zn]||new Set()).has(br.number)?null:p.exp);
+    s2.push([p.exp,p.firstJoin?fmtXL(p.firstJoin):null,null,...mc]);
+  });
+  s2.push(blank()); s2.push(blank());
+  s2.push(['Left Early',...Array(nCols-1).fill(null)]);
+  R.earlyList.forEach(p=>s2.push([p.exp,p.lastLeave?fmtXL(p.lastLeave):null,...Array(nCols-2).fill(null)]));
+  s2.push(blank()); s2.push(blank());
+  if(R.incomplete.length){
+    s2.push(['Marked Incomplete',...Array(nCols-1).fill(null)]);
+    R.incomplete.forEach(p=>s2.push([p.exp,p.totalMin+' mins',...Array(nCols-2).fill(null)]));
+    s2.push(blank());
+  }
+  if(R.absentList.length){
+    s2.push(['Absent',...Array(nCols-1).fill(null)]);
+    R.absentList.forEach(p=>s2.push([p.exp,...Array(nCols-1).fill(null)]));
+  }
+
+  const ws2=XLSX.utils.aoa_to_sheet(s2);
+  ws2['!cols']=[{wch:24},{wch:20},{wch:14},...R.breakouts.map(()=>({wch:22}))];
+
+  // Style section headers on Sheet 2
+  const s2SectionLabels=['Unknown Users ','Arrived Late','Left Early','Marked Incomplete','Absent'];
+  s2.forEach((row,ri)=>{
+    if(row[0] && s2SectionLabels.includes(row[0])){
+      applyRowStyle(ws2, ri, nCols, styleSection);
+    }
+  });
+
+  XLSX.utils.book_append_sheet(wb,ws2,'Attendance Notes');
+
+  // ── Sheet 3: Breakout Room ──
+  const brHeaderColors=['FFD7C8','C8D8FF','D8F5D8','F5EDD8','F0D8FF','D8F0FF'];
+  const s3=[[null,null,null]];
+
+  R.breakouts.forEach((br,idx)=>{
+    s3.push([null,`Breakout Room ${br.number}`,null]);
+    s3.push([null,null,null]);
+    s3.push([null,'Room','Participants']);
+    s3.push([null,'All Participants',br.attendees.join('; ')]);
+    for(let i=0;i<6;i++) s3.push([null,null,null]);
+  });
+
+  const ws3=XLSX.utils.aoa_to_sheet(s3);
+  ws3['!cols']=[{wch:4},{wch:24},{wch:100}];
+
+  // Apply merge + style to each breakout header row
+  const merges=[];
+  let colorIdx=0;
+  s3.forEach((row,ri)=>{
+    if(row[1]&&typeof row[1]==='string'&&row[1].startsWith('Breakout Room')){
+      // Merge B:C on this row
+      merges.push({s:{r:ri,c:1},e:{r:ri,c:2}});
+      const rgb=brHeaderColors[colorIdx%brHeaderColors.length];
+      colorIdx++;
+      const addr=XLSX.utils.encode_cell({r:ri,c:1});
+      if(!ws3[addr]) ws3[addr]={t:'s',v:row[1]};
+      ws3[addr].s=styleBrLabel(rgb);
+    }
+    // Style "Room" / "Participants" header row
+    if(row[1]==='Room'&&row[2]==='Participants'){
+      applyStyle(ws3,XLSX.utils.encode_cell({r:ri,c:1}),{font:{bold:true},fill:{patternType:'solid',fgColor:{rgb:'F0F0F0'}}});
+      applyStyle(ws3,XLSX.utils.encode_cell({r:ri,c:2}),{font:{bold:true},fill:{patternType:'solid',fgColor:{rgb:'F0F0F0'}}});
+    }
+  });
+  ws3['!merges']=merges;
+
+  XLSX.utils.book_append_sheet(wb,ws3,'Breakout Room');
+
+  // Filename
+  const d=sm.startDt;
+  const dp=d?`${d.getFullYear()}_${String(d.getMonth()+1).padStart(2,'0')}_${String(d.getDate()).padStart(2,'0')}`:'report';
+  const slug=sm.topic.replace(/[^a-z0-9]/gi,'_').slice(0,25);
+  XLSX.writeFile(wb,`${slug}_Engagement_${dp}.xlsx`);
+}
+
+function fmtXL(d){
+  if(!d)return null;
+  return d.toLocaleString('en-US',{month:'2-digit',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).replace(',','');
+}
+</script>
+</body>
+</html>
