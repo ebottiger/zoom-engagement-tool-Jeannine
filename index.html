@@ -374,15 +374,45 @@
     <div class="card">
       <div class="card-label"><span class="step-badge">2</span>Expected Attendees</div>
       <h3>Upload Attendee List</h3>
-      <p>Excel or CSV with one column of expected participant names</p>
-      <div class="drop-zone" id="dz-exp">
-        <input type="file" accept=".xlsx,.xls,.csv" id="fi-exp">
-        <span class="drop-icon">👥</span>
-        <div class="drop-hint">Drop Excel/CSV here or <strong>click to browse</strong></div>
-        <div class="drop-hint" style="font-size:11px;margin-top:3px;">.xlsx, .xls, .csv</div>
-        <div class="file-loaded" id="fn-exp"></div>
+      <p>Upload a file or paste a column directly from Excel</p>
+
+      <!-- Tab bar -->
+      <div style="display:flex;gap:0;margin-bottom:12px;border-bottom:1px solid var(--border-soft);">
+        <button id="exp-tab-upload" onclick="switchExpTab('upload')"
+          style="background:none;border:none;padding:8px 16px 9px;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;border-bottom:2px solid var(--teal);margin-bottom:-1px;transition:all 0.15s;">
+          ⬆ Upload File
+        </button>
+        <button id="exp-tab-paste" onclick="switchExpTab('paste')"
+          style="background:none;border:none;padding:8px 16px 9px;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;">
+          📋 Paste from Excel
+        </button>
       </div>
-      <div id="st-exp"></div>
+
+      <!-- Upload pane -->
+      <div id="exp-pane-upload">
+        <div class="drop-zone" id="dz-exp">
+          <input type="file" accept=".xlsx,.xls,.csv" id="fi-exp">
+          <span class="drop-icon">👥</span>
+          <div class="drop-hint">Drop Excel/CSV here or <strong>click to browse</strong></div>
+          <div class="drop-hint" style="font-size:11px;margin-top:3px;">.xlsx, .xls, .csv</div>
+          <div class="file-loaded" id="fn-exp"></div>
+        </div>
+      </div>
+
+      <!-- Paste pane -->
+      <div id="exp-pane-paste" style="display:none;">
+        <textarea id="exp-paste-area"
+          placeholder="Copy a column of names from Excel (Ctrl+C) and paste here (Ctrl+V)&#10;&#10;One name per row — header row is automatically skipped."
+          style="width:100%;height:140px;background:rgba(255,255,255,0.04);border:1.5px dashed rgba(0,194,168,0.3);border-radius:9px;color:var(--text);font-family:'Sora',sans-serif;font-size:13px;padding:12px 14px;resize:vertical;outline:none;transition:border-color 0.15s;line-height:1.6;"
+          oninput="handleExpPaste(this.value)"
+          onfocus="this.style.borderColor='var(--teal)'"
+          onblur="this.style.borderColor='rgba(0,194,168,0.3)'"></textarea>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">
+          Tip: In Excel, select your names column and press <kbd style="background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:3px;font-size:10px;">Ctrl+C</kbd>, then click in the box above and press <kbd style="background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:3px;font-size:10px;">Ctrl+V</kbd>
+        </div>
+      </div>
+
+      <div id="st-exp" style="margin-top:8px;"></div>
     </div>
   </div>
 
@@ -551,6 +581,34 @@ setupDrop('dz-exp','fi-exp', file => {
 
 function setBadge(id,type,msg){ document.getElementById(id).innerHTML=`<div class="badge ${type}">${msg}</div>`; }
 function checkReady(){ document.getElementById('btn-gen').disabled=!(zoomRows.length&&expectedNames.length); }
+
+function switchExpTab(tab){
+  const isUpload = tab==='upload';
+  document.getElementById('exp-pane-upload').style.display = isUpload ? 'block' : 'none';
+  document.getElementById('exp-pane-paste').style.display  = isUpload ? 'none'  : 'block';
+  const uploadTab = document.getElementById('exp-tab-upload');
+  const pasteTab  = document.getElementById('exp-tab-paste');
+  uploadTab.style.color        = isUpload ? 'var(--teal)'     : 'var(--text-dim)';
+  uploadTab.style.borderBottomColor = isUpload ? 'var(--teal)' : 'transparent';
+  pasteTab.style.color         = isUpload ? 'var(--text-dim)' : 'var(--teal)';
+  pasteTab.style.borderBottomColor  = isUpload ? 'transparent' : 'var(--teal)';
+}
+
+function handleExpPaste(raw){
+  // Split on newlines, strip tabs (Excel copies tab-separated if multi-col — take first token)
+  const lines = raw.split(/\r?\n/).map(l => l.split('\t')[0].trim()).filter(Boolean);
+  if(!lines.length){ expectedNames=[]; checkReady(); return; }
+  // Skip header if it looks like one
+  let names = lines;
+  if(names.length>1 && /name|attendee|participant/i.test(names[0])) names = names.slice(1);
+  expectedNames = names;
+  if(expectedNames.length>0){
+    setBadge('st-exp','ok',`✓ ${expectedNames.length} attendees from paste`);
+  } else {
+    setBadge('st-exp','warn','Nothing recognised — check the pasted text');
+  }
+  checkReady();
+}
 
 // ═══ CSV PARSER ═══
 function parseZoomCSV(text) {
