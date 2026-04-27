@@ -1230,7 +1230,12 @@ function toggleUnknown(zn, btn, row){
 function applyAndGenerate(){
   // nameMap is already kept live as user drags — just generate
   document.getElementById('match-panel').style.display='none';
-  generateReport();
+  try {
+    generateReport();
+  } catch(err) {
+    console.error('Report generation error:', err);
+    alert('Something went wrong while generating the report:\n\n' + err.message + '\n\nCheck the browser console (F12) for details.');
+  }
 }
 
 // ═══ GENERATE REPORT ═══
@@ -1299,6 +1304,12 @@ function generateReport(){
   const incomplete=personSummary.filter(p=>p.status!=='Absent'&&p.attendPct<completeThresh&&p.attendPct>0);
 
   report={sessionMeta,mainRows,personSummary,unlisted,unknownList,lateList,earlyList,absentList,incomplete,breakouts,brMap,byName,expectedNames,nameMap};
+  console.log('Report generated successfully:', {
+    attendees: personSummary.length,
+    mainRows: mainRows.length,
+    breakouts: breakouts.length,
+    absent: absentList.length
+  });
   renderPreview();
 }
 
@@ -1422,6 +1433,19 @@ function applyRowStyle(ws, rowIdx, nCols, style){
 }
 
 function downloadExcel(){
+  if(!report){
+    alert('No report to download yet — please generate the report first.');
+    return;
+  }
+  try {
+    _downloadExcel();
+  } catch(err) {
+    console.error('Download error:', err);
+    alert('Something went wrong while building the Excel file:\n\n' + err.message + '\n\nCheck the browser console for details.');
+  }
+}
+
+function _downloadExcel(){
   const R=report, sm=R.sessionMeta;
   const wb=XLSX.utils.book_new();
 
@@ -1754,6 +1778,11 @@ window.addEventListener('scroll',()=>{
     if(el) positionTourStep(step,el,tourCurrentStep);
   }
 },{passive:true});
+
+function fmtXL(d){
+  if(!d)return null;
+  return d.toLocaleString('en-US',{month:'2-digit',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).replace(',','');
+}
 </script>
 </body>
 </html>
