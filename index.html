@@ -223,6 +223,30 @@
   }
   .btn-swap:hover { color:var(--gold); }
 
+  .role-picker {
+    display:flex; align-items:center; gap:4px; flex-wrap:wrap;
+    margin-top:3px;
+  }
+  .role-picker-label {
+    font-size:10px; font-family:'DM Mono',monospace; color:var(--text-dim);
+    text-transform:uppercase; letter-spacing:0.8px; white-space:nowrap; margin-right:2px;
+  }
+  .btn-role {
+    background:rgba(255,255,255,0.05); border:1px solid var(--border-soft);
+    border-radius:5px; padding:3px 9px; font-size:11px; font-family:'Sora',sans-serif;
+    color:var(--text-dim); cursor:pointer; transition:all 0.15s; white-space:nowrap;
+  }
+  .btn-role:hover { border-color:var(--teal); color:var(--teal); background:rgba(0,194,168,0.07); }
+  .btn-role.active-facilitator { background:rgba(0,194,168,0.15); border-color:var(--teal); color:var(--teal); font-weight:600; }
+  .btn-role.active-sponsor { background:rgba(240,180,41,0.15); border-color:var(--gold); color:var(--gold); font-weight:600; }
+  .btn-role.active-custom { background:rgba(167,139,250,0.15); border-color:var(--purple); color:var(--purple); font-weight:600; }
+  .role-custom-input {
+    display:none; background:rgba(255,255,255,0.05); border:1px solid var(--purple);
+    border-radius:5px; color:var(--text); font-family:'Sora',sans-serif;
+    font-size:11px; padding:3px 8px; outline:none; width:110px; transition:all 0.15s;
+  }
+  .role-custom-input:focus { border-color:var(--purple); background:rgba(167,139,250,0.08); }
+
   .alias-zone {
     display:flex; flex-wrap:wrap; gap:4px; align-items:center;
     min-height:28px; border:1.5px dashed rgba(167,139,250,0.25);
@@ -991,6 +1015,7 @@ function runProcess(){
 // State for the review panel
 let unknownZoomNames = new Set(); // zoom names marked as Unknown by user
 let aliasMap = {};                // exp → Set of additional zoom name aliases
+let roleMap  = {};                // exp → role string ('BTS Facilitator' | 'Sponsor' | custom)
 
 function showMatchPanel(){
   document.getElementById('match-panel').style.display='block';
@@ -1002,6 +1027,7 @@ function showMatchPanel(){
   const unmatchedZoom = allZoomNames.filter(zn=>!usedZoom.has(zn));
   unknownZoomNames = new Set();
   aliasMap = {};
+  roleMap  = {};
 
   // ── Zoom pool (all zoom names, draggable) ──
   const poolEl=document.getElementById('zoom-pool');
@@ -1095,7 +1121,13 @@ function showMatchPanel(){
     unmatchedZoomEl.innerHTML='<div style="font-size:12px;color:var(--green);padding:8px;">✓ All Zoom names accounted for.</div>';
   }
   unmatchedZoom.forEach(zn=>{
-    const row=document.createElement('div'); row.className='zoom-unmatched-row';
+    const row=document.createElement('div');
+    row.className='zoom-unmatched-row';
+    row.style.cssText='flex-direction:column;align-items:stretch;gap:5px;padding:8px;background:rgba(255,255,255,0.02);border:1px solid var(--border-soft);border-radius:8px;';
+
+    // Top line: chip + Mark Unknown button
+    const topLine=document.createElement('div');
+    topLine.style.cssText='display:flex;align-items:center;gap:6px;';
     const chip=document.createElement('div');
     chip.className='zoom-unmatched-chip'; chip.textContent=zn;
     chip.draggable=true;
@@ -1106,9 +1138,80 @@ function showMatchPanel(){
     const unknownBtn=document.createElement('button');
     unknownBtn.className='btn-unknown'; unknownBtn.textContent='Mark Unknown';
     unknownBtn.dataset.zn=zn;
-    unknownBtn.onclick=()=>toggleUnknown(zn,unknownBtn,row);
+    unknownBtn.onclick=()=>{
+      toggleUnknown(zn,unknownBtn,row);
+      // Clear role if marking unknown
+      if(unknownZoomNames.has(zn)) delete roleMap[zn];
+    };
 
-    row.appendChild(chip); row.appendChild(unknownBtn);
+    topLine.appendChild(chip); topLine.appendChild(unknownBtn);
+
+    // Role picker line
+    const rolePicker=document.createElement('div');
+    rolePicker.className='role-picker';
+
+    const roleLabel=document.createElement('span');
+    roleLabel.className='role-picker-label'; roleLabel.textContent='Role:';
+
+    const btnFac=document.createElement('button');
+    btnFac.className='btn-role'; btnFac.textContent='BTS Facilitator';
+    const btnSpon=document.createElement('button');
+    btnSpon.className='btn-role'; btnSpon.textContent='Sponsor';
+    const btnCustom=document.createElement('button');
+    btnCustom.className='btn-role'; btnCustom.textContent='+ Custom';
+    const customInput=document.createElement('input');
+    customInput.type='text'; customInput.className='role-custom-input';
+    customInput.placeholder='Enter role…';
+
+    // Restore existing role
+    if(roleMap[zn]==='BTS Facilitator') btnFac.classList.add('active-facilitator');
+    else if(roleMap[zn]==='Sponsor') btnSpon.classList.add('active-sponsor');
+    else if(roleMap[zn]){
+      btnCustom.classList.add('active-custom'); btnCustom.textContent=roleMap[zn];
+      customInput.value=roleMap[zn]; customInput.style.display='inline-block';
+    }
+
+    btnFac.onclick=()=>{
+      const active=btnFac.classList.toggle('active-facilitator');
+      btnSpon.classList.remove('active-sponsor');
+      btnCustom.classList.remove('active-custom'); btnCustom.textContent='+ Custom';
+      customInput.style.display='none';
+      if(active){ roleMap[zn]='BTS Facilitator'; unknownZoomNames.delete(zn); unknownBtn.classList.remove('marked'); unknownBtn.textContent='Mark Unknown'; row.style.opacity='1'; }
+      else delete roleMap[zn];
+    };
+    btnSpon.onclick=()=>{
+      const active=btnSpon.classList.toggle('active-sponsor');
+      btnFac.classList.remove('active-facilitator');
+      btnCustom.classList.remove('active-custom'); btnCustom.textContent='+ Custom';
+      customInput.style.display='none';
+      if(active){ roleMap[zn]='Sponsor'; unknownZoomNames.delete(zn); unknownBtn.classList.remove('marked'); unknownBtn.textContent='Mark Unknown'; row.style.opacity='1'; }
+      else delete roleMap[zn];
+    };
+    btnCustom.onclick=()=>{
+      btnFac.classList.remove('active-facilitator');
+      btnSpon.classList.remove('active-sponsor');
+      customInput.style.display='inline-block';
+      customInput.focus();
+    };
+    customInput.addEventListener('input',()=>{
+      const val=customInput.value.trim();
+      if(val){
+        roleMap[zn]=val; btnCustom.classList.add('active-custom'); btnCustom.textContent=val;
+        unknownZoomNames.delete(zn); unknownBtn.classList.remove('marked'); unknownBtn.textContent='Mark Unknown'; row.style.opacity='1';
+      } else { delete roleMap[zn]; btnCustom.classList.remove('active-custom'); btnCustom.textContent='+ Custom'; }
+    });
+    customInput.addEventListener('blur',()=>{
+      if(!customInput.value.trim()) customInput.style.display='none';
+    });
+
+    rolePicker.appendChild(roleLabel);
+    rolePicker.appendChild(btnFac);
+    rolePicker.appendChild(btnSpon);
+    rolePicker.appendChild(btnCustom);
+    rolePicker.appendChild(customInput);
+
+    row.appendChild(topLine);
+    row.appendChild(rolePicker);
     unmatchedZoomEl.appendChild(row);
   });
 }
@@ -1293,6 +1396,8 @@ function generateReport(){
   for(const aliases of Object.values(aliasMap)){
     for(const alias of aliases) usedZoom.add(alias);
   }
+  // Zoom names assigned a role are accounted for — don't show as unlisted
+  for(const zn of Object.keys(roleMap)) usedZoom.add(zn);
   // Zoom names not matched to anyone: split into explicitly-marked Unknown vs still-unlisted
   const allUnaccounted=uniqueZoomNames().filter(zn=>!usedZoom.has(zn));
   const unknownList=allUnaccounted.filter(zn=>unknownZoomNames.has(zn));
@@ -1303,7 +1408,7 @@ function generateReport(){
   const completeThresh=parseInt(document.getElementById('cfg-complete').value)||20;
   const incomplete=personSummary.filter(p=>p.status!=='Absent'&&p.attendPct<completeThresh&&p.attendPct>0);
 
-  report={sessionMeta,mainRows,personSummary,unlisted,unknownList,lateList,earlyList,absentList,incomplete,breakouts,brMap,byName,expectedNames,nameMap};
+  report={sessionMeta,mainRows,personSummary,unlisted,unknownList,lateList,earlyList,absentList,incomplete,breakouts,brMap,byName,expectedNames,nameMap,roleMap};
   console.log('Report generated successfully:', {
     attendees: personSummary.length,
     mainRows: mainRows.length,
@@ -1361,6 +1466,19 @@ function renderPreview(){
     notesRows.push([`<span class="tag absent">Absent</span>`,'','','','','']);
     R.absentList.forEach(p=>notesRows.push([p.exp,'','','','','']));
   }
+
+  // Role sections — grouped by role label, keyed by zoom name
+  const roleGroups={};
+  Object.entries(R.roleMap||{}).forEach(([zn,role])=>{
+    if(!roleGroups[role]) roleGroups[role]=[];
+    // Use the zoom name directly as the display name in role sections
+    roleGroups[role].push(zn);
+  });
+  Object.entries(roleGroups).forEach(([role,names])=>{
+    notesRows.push(['','','','','','']);
+    notesRows.push([`<span class="tag br">${role}</span>`,'','','','','']);
+    names.forEach(n=>notesRows.push([n,'','','','','']));
+  });
 
   renderTable('tbl-notes',['Name / Category','Time / Detail','Notes',...brCols],notesRows);
 
@@ -1513,13 +1631,32 @@ function _downloadExcel(){
     R.absentList.forEach(p=>s2.push([p.exp,...Array(nCols-1).fill(null)]));
   }
 
+  // Role sections — keyed by zoom name
+  const roleGroups={};
+  Object.entries(R.roleMap||{}).forEach(([zn,role])=>{
+    if(!roleGroups[role]) roleGroups[role]=[];
+    roleGroups[role].push(zn);
+  });
+  // Sort: BTS Facilitator first, Sponsor second, then custom alphabetically
+  const roleOrder=['BTS Facilitator','Sponsor'];
+  const sortedRoles=[
+    ...roleOrder.filter(r=>roleGroups[r]),
+    ...Object.keys(roleGroups).filter(r=>!roleOrder.includes(r)).sort()
+  ];
+  sortedRoles.forEach(role=>{
+    s2.push(blank());
+    s2.push([role,...Array(nCols-1).fill(null)]);
+    roleGroups[role].forEach(exp=>s2.push([exp,...Array(nCols-1).fill(null)]));
+  });
+
   const ws2=XLSX.utils.aoa_to_sheet(s2);
   ws2['!cols']=[{wch:24},{wch:20},{wch:14},...R.breakouts.map(()=>({wch:22}))];
 
-  // Style section headers on Sheet 2
-  const s2SectionLabels=['Unknown Users ','Arrived Late','Left Early','Marked Incomplete','Absent'];
+  // Style section headers — includes dynamic role names
+  const s2StaticLabels=['Unknown Users ','Arrived Late','Left Early','Marked Incomplete','Absent'];
+  const s2AllRoleLabels=sortedRoles;
   s2.forEach((row,ri)=>{
-    if(row[0] && s2SectionLabels.includes(row[0])){
+    if(row[0] && (s2StaticLabels.includes(row[0]) || s2AllRoleLabels.includes(row[0]))){
       applyRowStyle(ws2, ri, nCols, styleSection);
     }
   });
