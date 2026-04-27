@@ -331,8 +331,138 @@
     margin-bottom: 14px; line-height: 1.5;
   }
 
-  ::-webkit-scrollbar { width: 5px; height: 5px; }
-  ::-webkit-scrollbar-thumb { background: var(--navy-light); border-radius: 3px; }
+  /* ── Tour ── */
+  .tour-banner {
+    background: linear-gradient(90deg, rgba(0,194,168,0.12), rgba(167,139,250,0.1));
+    border-bottom: 1px solid rgba(0,194,168,0.2);
+    padding: 10px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  .tour-banner-text { font-size: 13px; color: var(--text-dim); }
+  .tour-banner-text strong { color: var(--text); }
+  .tour-banner-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .btn-tour-start {
+    background: var(--teal); color: var(--navy);
+    border: none; border-radius: 7px;
+    padding: 7px 16px; font-family: 'Sora', sans-serif;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-tour-start:hover { background: var(--teal-dim); }
+  .btn-tour-dismiss {
+    background: none; border: none; color: var(--text-dim);
+    font-size: 12px; cursor: pointer; padding: 4px 8px;
+    border-radius: 5px; transition: color 0.15s; font-family: 'Sora', sans-serif;
+  }
+  .btn-tour-dismiss:hover { color: var(--text); }
+
+  /* Overlay */
+  #tour-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 9000;
+    pointer-events: none;
+  }
+  #tour-overlay.active { display: block; }
+
+  /* Four quadrant shadow pieces that create the spotlight */
+  .tour-shadow {
+    position: fixed; background: rgba(5,12,22,0.82);
+    pointer-events: all; transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+    z-index: 9001;
+  }
+
+  /* Highlight ring around the target */
+  #tour-highlight {
+    position: fixed; z-index: 9002;
+    border-radius: 10px;
+    box-shadow: 0 0 0 3px var(--teal), 0 0 0 6px rgba(0,194,168,0.25);
+    pointer-events: none;
+    transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* Tooltip bubble */
+  #tour-tooltip {
+    position: fixed; z-index: 9010;
+    background: var(--navy-light);
+    border: 1px solid rgba(0,194,168,0.3);
+    border-radius: 14px;
+    padding: 20px 22px;
+    width: 340px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    pointer-events: all;
+  }
+  .tour-step-label {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--teal); letter-spacing: 1.2px; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .tour-step-title {
+    font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text);
+  }
+  .tour-step-body {
+    font-size: 13px; color: var(--text-dim); line-height: 1.65;
+  }
+  .tour-step-body strong { color: var(--text); }
+  .tour-step-body code {
+    background: rgba(255,255,255,0.08); padding: 1px 6px;
+    border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 12px;
+  }
+  .tour-tip {
+    margin-top: 10px; padding: 8px 12px;
+    background: rgba(240,180,41,0.08); border-left: 3px solid var(--gold);
+    border-radius: 0 6px 6px 0; font-size: 12px; color: var(--gold);
+    line-height: 1.5;
+  }
+  .tour-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 18px; padding-top: 14px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .tour-progress {
+    display: flex; gap: 5px; align-items: center;
+  }
+  .tour-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255,255,255,0.15); transition: background 0.2s;
+  }
+  .tour-dot.active { background: var(--teal); width: 18px; border-radius: 3px; }
+  .tour-dot.done { background: rgba(0,194,168,0.4); }
+  .tour-btns { display: flex; gap: 8px; align-items: center; }
+  .btn-tour-skip {
+    background: none; border: none; color: var(--text-dim);
+    font-size: 12px; cursor: pointer; font-family: 'Sora', sans-serif;
+    padding: 4px 2px; transition: color 0.15s;
+  }
+  .btn-tour-skip:hover { color: var(--red); }
+  .btn-tour-prev {
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border-soft);
+    color: var(--text); border-radius: 7px; padding: 7px 14px;
+    font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-tour-prev:hover { border-color: var(--teal); color: var(--teal); }
+  .btn-tour-next {
+    background: var(--teal); border: none; color: var(--navy);
+    border-radius: 7px; padding: 7px 16px;
+    font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-tour-next:hover { background: var(--teal-dim); }
+  /* Arrow pointer on tooltip */
+  #tour-tooltip::before {
+    content: '';
+    position: absolute;
+    width: 10px; height: 10px;
+    background: var(--navy-light);
+    border: 1px solid rgba(0,194,168,0.3);
+    transform: rotate(45deg);
+  }
+  #tour-tooltip.arrow-top::before    { top: -6px; left: 28px; border-right:none; border-bottom:none; }
+  #tour-tooltip.arrow-bottom::before { bottom: -6px; left: 28px; border-left:none; border-top:none; }
+  #tour-tooltip.arrow-left::before   { left: -6px; top: 22px; border-right:none; border-top:none; }
+  #tour-tooltip.arrow-right::before  { right: -6px; top: 22px; border-left:none; border-bottom:none; }
 
   .section-gap { margin-bottom: 16px; }
 
@@ -352,7 +482,46 @@
     <span style="font-weight:600;font-size:16px;">Zoom Engagement Report Generator</span>
     <span class="sub">BTS Elevate</span>
   </div>
+  <div style="margin-left:auto;">
+    <button class="btn-tour-start" onclick="startTour()" style="background:rgba(0,194,168,0.15);color:var(--teal);font-size:12px;padding:6px 14px;" title="Replay the tour">
+      ? Tour
+    </button>
+  </div>
 </header>
+
+<!-- New here banner -->
+<div class="tour-banner" id="tour-banner">
+  <div class="tour-banner-text">
+    <strong>New here?</strong> This tool turns a raw Zoom attendance CSV into a client-ready Excel engagement report in minutes.
+  </div>
+  <div class="tour-banner-actions">
+    <button class="btn-tour-start" onclick="startTour()">✦ Take the Tour</button>
+    <button class="btn-tour-dismiss" onclick="dismissBanner()">Dismiss</button>
+  </div>
+</div>
+
+<!-- Tour overlay: 4 shadow quadrants + highlight ring + tooltip -->
+<div id="tour-overlay">
+  <div class="tour-shadow" id="ts-top"></div>
+  <div class="tour-shadow" id="ts-bottom"></div>
+  <div class="tour-shadow" id="ts-left"></div>
+  <div class="tour-shadow" id="ts-right"></div>
+  <div id="tour-highlight"></div>
+  <div id="tour-tooltip">
+    <div class="tour-step-label" id="tt-label"></div>
+    <div class="tour-step-title" id="tt-title"></div>
+    <div class="tour-step-body" id="tt-body"></div>
+    <div class="tour-tip" id="tt-tip" style="display:none;"></div>
+    <div class="tour-nav">
+      <div class="tour-progress" id="tt-progress"></div>
+      <div class="tour-btns">
+        <button class="btn-tour-skip" onclick="endTour()">✕ Exit tour</button>
+        <button class="btn-tour-prev" id="tt-prev" onclick="tourStep(-1)">← Back</button>
+        <button class="btn-tour-next" id="tt-next" onclick="tourStep(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="container">
 
@@ -377,7 +546,7 @@
       <p>Upload a file or paste a column directly from Excel</p>
 
       <!-- Tab bar -->
-      <div style="display:flex;gap:0;margin-bottom:12px;border-bottom:1px solid var(--border-soft);">
+      <div id="exp-tabs" style="display:flex;gap:0;margin-bottom:12px;border-bottom:1px solid var(--border-soft);">
         <button id="exp-tab-upload" onclick="switchExpTab('upload')"
           style="background:none;border:none;padding:8px 16px 9px;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;border-bottom:2px solid var(--teal);margin-bottom:-1px;transition:all 0.15s;">
           ⬆ Upload File
@@ -420,7 +589,7 @@
     <div class="card-label"><span style="font-size:13px;">⚙</span>Settings</div>
 
     <!-- Row 1: Session time overrides -->
-    <div style="margin-top:12px;margin-bottom:14px;">
+    <div id="cfg-times" style="margin-top:12px;margin-bottom:14px;">
       <div style="font-size:10px;font-family:'DM Mono',monospace;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.9px;margin-bottom:8px;">Session Start &amp; End Time Override</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
         <div class="setting-group">
@@ -439,7 +608,7 @@
     <div style="height:1px;background:var(--border-soft);margin-bottom:14px;"></div>
 
     <!-- Row 2: Thresholds -->
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;">
+    <div id="cfg-thresholds" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;">
       <div class="setting-group">
         <label>Late Arrival Threshold (min)</label>
         <input type="number" id="cfg-late" value="10" min="1" max="60">
@@ -1378,10 +1547,213 @@ function downloadExcel(){
   XLSX.writeFile(wb,`${slug}_Engagement_${dp}.xlsx`);
 }
 
-function fmtXL(d){
-  if(!d)return null;
-  return d.toLocaleString('en-US',{month:'2-digit',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).replace(',','');
+
+// ═══════════════════════════════════════════════════════
+// TOUR
+// ═══════════════════════════════════════════════════════
+
+const TOUR_STEPS = [
+  {
+    target: 'dz-zoom',
+    title: 'Step 1 — Upload Your Zoom CSV',
+    body: `Start by uploading the raw attendance report exported from Zoom. <strong>Drag and drop</strong> your <code>.csv</code> file onto this zone, or click it to browse your files.<br><br>To export from Zoom: go to <strong>Reports → Usage → Meeting</strong>, find your session, and download the <em>Participant Report</em>. When prompted, make sure you select <strong>"Export with meeting data"</strong> — this includes the session title, host, start/end times, and duration that the tool needs to build the report correctly.`,
+    tip: 'Make sure you download the full Participant Report with meeting data — not just the attendance summary. The export option is a checkbox on the download screen. It must be a .csv file.',
+    label: 'Upload · Step 1 of 6'
+  },
+  {
+    target: 'dz-exp',
+    title: 'Step 2 — Expected Attendees',
+    body: `Upload your list of expected attendees — the people who were <em>supposed</em> to join. This is what the tool uses to detect <strong>absences</strong> and <strong>unlisted guests</strong>.<br><br>You can upload an <code>.xlsx</code> or <code>.csv</code> file with one column of names by dropping it here or clicking to browse.`,
+    tip: 'One name per row is all you need. If your column has a header like "Name" at the top, the tool will automatically skip it.',
+    label: 'Upload · Step 2 of 7'
+  },
+  {
+    target: 'exp-tabs',
+    title: 'Step 2b — Upload File or Paste from Excel',
+    body: `You have two ways to provide the attendee list — switch between them using these tabs:<br><br><strong>⬆ Upload File</strong> — drag and drop or browse for an <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> file.<br><br><strong>📋 Paste from Excel</strong> — select your names column in Excel, press <code>Ctrl+C</code>, switch to this tab, and press <code>Ctrl+V</code>. No file needed.`,
+    tip: 'The Paste tab is the fastest option if your attendee list already lives in a spreadsheet — just copy the column and paste it directly.',
+    label: 'Upload · Step 2b of 7'
+  },
+  {
+    target: 'cfg-times',
+    title: 'Step 3 — Configure Session Times',
+    body: `These fields are auto-filled from your Zoom CSV, but you should override them to reflect when the session <em>actually</em> began and ended — not when Zoom opened the room.<br><br><strong>Official Start Time</strong> is used to calculate late arrivals. <strong>Official End Time</strong> is used to calculate early departures. Both are datetime fields — click them to pick the correct date and time.`,
+    tip: 'For example, if Zoom shows the room opened at 7:29 AM but your session officially started at 8:00 AM, click the Start Time field and change it to 8:00 AM. Late arrival calculations will then be based on 8:00 AM.',
+    label: 'Settings · Step 3 of 8'
+  },
+  {
+    target: 'cfg-thresholds',
+    title: 'Step 3b — Configure Thresholds',
+    body: `These four settings control how the report flags attendance issues:<br><br><strong>Late Arrival</strong> — minutes after official start before someone is flagged late. Default: 10 min.<br><strong>Early Departure</strong> — minutes before official end before someone is flagged as leaving early. Default: 10 min.<br><strong>Completion Threshold</strong> — the minimum % of session time required to count as complete. For example, setting <strong>20%</strong> flags anyone who attended <em>less than 20%</em> of the session as Incomplete.<br><strong>Breakout Detection</strong> — % of participants that must leave together to trigger a breakout detection.`,
+    tip: 'The Completion Threshold is a floor, not a ceiling — set it to the minimum meaningful attendance. 20% is a reasonable default for most sessions.',
+    label: 'Settings · Step 3b of 8'
+  },
+  {
+    target: 'btn-gen',
+    title: 'Step 4 — Generate & Review Name Matches',
+    body: `Once both files are uploaded, the <strong>Generate Report</strong> button activates. Click it and the tool will automatically match Zoom display names to your expected attendee list using fuzzy matching.<br><br>A <strong>review panel</strong> will appear showing every auto-match it made. You can confirm them, fix any that look wrong, and handle edge cases — like when someone used a different name on Zoom.`,
+    tip: 'If the same person appears under two different Zoom names (e.g. "Ilke" and "Ilke Karayigitoglu"), you can drag the second name into the purple Alias zone under their match row to merge both into one record.',
+    label: 'Generate · Step 4 of 8'
+  },
+  {
+    target: 'preview',
+    title: 'Step 5 — Preview Your Report',
+    body: `After confirming matches, your report generates and appears here as a live preview across three tabs:<br><br><strong>Main Sheet</strong> — every Zoom session segment per person, with Breakout Room labels in the Email column.<br><strong>Attendance Notes</strong> — categorised flags: Unknown Users, Arrived Late, Left Early, Marked Incomplete, Absent.<br><strong>Breakout Rooms</strong> — one section per detected breakout with the full attendee list.`,
+    tip: 'The summary tiles at the top give you a quick count of attended, absent, flagged, breakouts, and unmatched names at a glance.',
+    label: 'Preview · Step 5 of 8'
+  },
+  {
+    target: 'preview',
+    title: 'Step 6 — Download the Excel Report',
+    body: `When you're happy with the preview, click <strong>⬇ Download Excel Report</strong> at the bottom of the preview card. The file downloads instantly as a styled <code>.xlsx</code> with three sheets matching your client report template.<br><br>The filename is auto-generated from your session topic and date — ready to send directly to your client.`,
+    tip: 'Sub-room assignments within each breakout (Room 2, Room 3, etc.) need to be filled in manually after download — Zoom\'s CSV doesn\'t include which sub-room each participant was in.',
+    label: 'Download · Step 6 of 8',
+    scrollToBottom: true
+  }
+];
+
+let tourCurrentStep = 0;
+
+function dismissBanner(){
+  document.getElementById('tour-banner').style.display='none';
+  localStorage.setItem('tourDismissed','1');
 }
+
+function startTour(){
+  document.getElementById('tour-banner').style.display='none';
+  tourCurrentStep=0;
+  document.getElementById('tour-overlay').classList.add('active');
+  renderTourStep(tourCurrentStep);
+}
+
+function endTour(){
+  document.getElementById('tour-overlay').classList.remove('active');
+  // Reset shadows to full cover then hide
+  ['ts-top','ts-bottom','ts-left','ts-right'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.style.cssText='';
+  });
+}
+
+function tourStep(dir){
+  const next=tourCurrentStep+dir;
+  if(next<0||next>=TOUR_STEPS.length) return;
+  tourCurrentStep=next;
+  renderTourStep(tourCurrentStep);
+}
+
+function renderTourStep(idx){
+  const step=TOUR_STEPS[idx];
+
+  // Scroll target into view first
+  const targetEl=document.getElementById(step.target);
+  if(!targetEl) return;
+  if(step.scrollToBottom){
+    window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+  } else {
+    targetEl.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+
+  setTimeout(()=>positionTourStep(step,targetEl,idx), step.scrollToBottom?400:200);
+}
+
+function positionTourStep(step, targetEl, idx){
+  const PAD=10;
+  const rect=targetEl.getBoundingClientRect();
+  const vw=window.innerWidth, vh=window.innerHeight;
+
+  // Expand rect slightly for visual padding
+  const sr={
+    top:    Math.max(0, rect.top - PAD),
+    left:   Math.max(0, rect.left - PAD),
+    right:  Math.min(vw, rect.right + PAD),
+    bottom: Math.min(vh, rect.bottom + PAD)
+  };
+
+  // Position 4 shadow quads
+  const ts=document.getElementById('ts-top');
+  const tb=document.getElementById('ts-bottom');
+  const tl=document.getElementById('ts-left');
+  const tr=document.getElementById('ts-right');
+
+  ts.style.cssText=`top:0;left:0;right:0;height:${sr.top}px;`;
+  tb.style.cssText=`top:${sr.bottom}px;left:0;right:0;bottom:0;`;
+  tl.style.cssText=`top:${sr.top}px;left:0;width:${sr.left}px;height:${sr.bottom-sr.top}px;`;
+  tr.style.cssText=`top:${sr.top}px;left:${sr.right}px;right:0;height:${sr.bottom-sr.top}px;`;
+
+  // Position highlight ring
+  const hl=document.getElementById('tour-highlight');
+  hl.style.cssText=`top:${sr.top}px;left:${sr.left}px;width:${sr.right-sr.left}px;height:${sr.bottom-sr.top}px;`;
+
+  // Fill tooltip content
+  document.getElementById('tt-label').textContent=step.label;
+  document.getElementById('tt-title').textContent=step.title;
+  document.getElementById('tt-body').innerHTML=step.body;
+  const tipEl=document.getElementById('tt-tip');
+  if(step.tip){ tipEl.textContent='💡 '+step.tip; tipEl.style.display='block'; }
+  else { tipEl.style.display='none'; }
+
+  // Prev/Next button labels
+  const prevBtn=document.getElementById('tt-prev');
+  const nextBtn=document.getElementById('tt-next');
+  prevBtn.style.visibility=idx===0?'hidden':'visible';
+  nextBtn.textContent=idx===TOUR_STEPS.length-1?'Finish ✓':'Next →';
+  if(idx===TOUR_STEPS.length-1){
+    nextBtn.onclick=endTour;
+  } else {
+    nextBtn.onclick=()=>tourStep(1);
+  }
+
+  // Progress dots
+  const prog=document.getElementById('tt-progress');
+  prog.innerHTML=TOUR_STEPS.map((_,i)=>`<div class="tour-dot ${i<idx?'done':i===idx?'active':''}"></div>`).join('');
+
+  // Position tooltip: prefer below the highlight, else above
+  const tt=document.getElementById('tour-tooltip');
+  tt.className=''; // reset arrow class
+  const TT_W=340, TT_H=tt.offsetHeight||280;
+  const MARGIN=14;
+  let ttTop, ttLeft, arrowClass;
+
+  // Try below
+  if(sr.bottom+TT_H+MARGIN < vh){
+    ttTop=sr.bottom+MARGIN;
+    arrowClass='arrow-top';
+  }
+  // Try above
+  else if(sr.top-TT_H-MARGIN > 0){
+    ttTop=sr.top-TT_H-MARGIN;
+    arrowClass='arrow-bottom';
+  }
+  // Fallback: centre vertically
+  else {
+    ttTop=Math.max(10, vh/2-TT_H/2);
+    arrowClass='arrow-left';
+  }
+
+  // Horizontal: align to left of highlight, clamp to viewport
+  ttLeft=Math.max(10, Math.min(sr.left, vw-TT_W-10));
+
+  tt.style.top=ttTop+'px';
+  tt.style.left=ttLeft+'px';
+  tt.classList.add(arrowClass);
+}
+
+// On load: show banner unless previously dismissed
+window.addEventListener('load',()=>{
+  if(!localStorage.getItem('tourDismissed')){
+    document.getElementById('tour-banner').style.display='flex';
+  }
+});
+
+// Reposition on scroll/resize during tour
+window.addEventListener('scroll',()=>{
+  if(document.getElementById('tour-overlay').classList.contains('active')){
+    const step=TOUR_STEPS[tourCurrentStep];
+    const el=document.getElementById(step.target);
+    if(el) positionTourStep(step,el,tourCurrentStep);
+  }
+},{passive:true});
 </script>
 </body>
 </html>
